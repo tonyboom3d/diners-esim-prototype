@@ -12,9 +12,10 @@ Open `index.html` in a browser, or enable GitHub Pages for this repository (Sett
 
 ## Versions
 
-The page has three design versions, switched with the V1 / V2 / V3 control at the bottom left. Open `?v=2` or `?v=3` to start on a version.
+The page has four design versions, switched with the V1 / V2 / V3 / V4 control at the bottom left. Open `?v=2`, `?v=3` or `?v=4` to start on a version.
 
 - **V2** changes the home page and plan cards: compact cards (name, data and price on one line), a photo card for the USA at the start of the first section, the search and popular regions under the notice strip, buttons for the "Already have an eSIM?" links, and on mobile all cards listed without a carousel.
+- **V4** has a shorter hero with the search in front, four Popular plans photo cards (USA, Europe, LatAm, Asia) and More plans cards with a small photo; photos are in `src/cards/v4-*.jpg` and `src/cards/small-*.jpg`.
 - **V3** keeps the V2 page layout with a horizontal plan card: flag, name, validity and top-up on the left, a large data amount in the centre, tag, price, Buy now and More plans on the right.
 
 ## Pages

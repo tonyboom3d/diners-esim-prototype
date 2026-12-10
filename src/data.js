@@ -62,11 +62,15 @@ const COUNTRIES = {
   NZ: ["New Zealand", ["Spark", "One NZ"], "5G"],
   BR: ["Brazil", ["Vivo", "Claro"], "4G"],
   AR: ["Argentina", ["Personal", "Claro"], "4G"],
+  CO: ["Colombia", ["Claro", "Movistar"], "4G"],
+  CL: ["Chile", ["Entel", "Movistar"], "4G"],
+  PE: ["Peru", ["Claro", "Movistar"], "4G"],
   ZA: ["South Africa", ["Vodacom", "MTN"], "4G"]
 };
 const G_EUROPE = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","VA","HU","IS","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SM","SK","SI","ES","SE","CH","TR","GB"];
 const G_NAMERICA = ["US","CA","MX"];
 const G_ASIA = ["JP","TH","SG","KR","CN","HK","IN","ID","VN","MY","PH"];
+const G_LATAM = ["BR","AR","MX","CO","CL","PE"];
 const G_GLOBAL = Object.keys(COUNTRIES);
 
 const REGIONS = [
@@ -74,7 +78,8 @@ const REGIONS = [
   { key: "usa", label: "USA" },
   { key: "asia", label: "Asia" },
   { key: "mideast", label: "Middle East" },
-  { key: "global", label: "Global" }
+  { key: "global", label: "Global" },
+  { key: "latam", label: "Latin America", v4: true }
 ];
 const SECTIONS = [
   { key: "sale", title: "Now on sale", all: "/plans?section=sale" },
@@ -135,7 +140,9 @@ const PLANS = [
   P("GL-10-30", "Global", "global", "GLOBE", 10, 30, 49, [], G_GLOBAL, { topup: true, family: "global" }),
   P("GL-50-365", "Global", "global", "GLOBE", 50, 365, 189, [], G_GLOBAL, { topup: true, family: "global" }),
   P("EU-100-365", "Europe", "europe", "EU", 100, 365, 129, [], G_EUROPE, { topup: true, family: "europe" }),
-  P("US-60-365", "USA", "usa", "US", 60, 365, 109, [], ["US"], { topup: true, family: "usa" })
+  P("US-60-365", "USA", "usa", "US", 60, 365, 109, [], ["US"], { topup: true, family: "usa" }),
+  P("LA-5-30", "Latin America", "latam", "BR", 5, 30, 14, [], G_LATAM, { was: 17 }),
+  P("LA-10-30", "Latin America", "latam", "BR", 10, 30, 24, [], G_LATAM)
 ];
 /* Destinations pinned on the home page coverage map */
 const DESTS = [

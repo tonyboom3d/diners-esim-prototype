@@ -64,10 +64,11 @@ function qr(seed) {
 
 /* ---------- State ---------- */
 const S = { user: null, orders: SEED_ORDERS.map(o => ({ ...o })), qty: 1, co: null, justPaid: null, chat: false, chatStage: "intro", howTab: "iphone", devBrand: "All", seg: "", esim: {}, howStep: 0, howAuto: true, heroIdx: 0, menu: false, ver: 1 };
-try { const v = new URLSearchParams(location.search).get("v") || localStorage.getItem("esim-ver"); S.ver = v === "3" ? 3 : v === "2" ? 2 : 1; } catch (e) {}
+try { const v = new URLSearchParams(location.search).get("v") || localStorage.getItem("esim-ver"); S.ver = ["2", "3", "4"].includes(v) ? +v : 1; } catch (e) {}
 /* versions 2 and 3 share the page layout; version 3 changes the plan card */
 const V2 = () => S.ver >= 2;
 const V3 = () => S.ver === 3;
+const V4 = () => S.ver === 4;
 /* Version 2: destination of the photo card at the start of the first home section */
 const FEATURED = "US";
 const REDUCED = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -104,7 +105,7 @@ function searchSubmit(box) {
 /* Version 2 card: name, data and price on one line; Countries & info left, Buy now right under the price.
    photo=true puts the destination photo behind the card with a fade under the details. */
 /* Version 2 cards use short destination names */
-const SHORT_NAMES = { "United Kingdom": "UK", "United Arab Emirates": "UAE", "United States": "USA", "USA, Canada & Mexico": "USA, CA & MX", "Dominican Republic": "Dominican Rep.", "Czech Republic": "Czechia", "South Korea": "S. Korea" };
+const SHORT_NAMES = { "Latin America": "LatAm", "United Kingdom": "UK", "United Arab Emirates": "UAE", "United States": "USA", "USA, Canada & Mexico": "USA, CA & MX", "Dominican Republic": "Dominican Rep.", "Czech Republic": "Czechia", "South Korea": "S. Korea" };
 const shortName = t => SHORT_NAMES[t] || t;
 function planCard2(p, photo) {
   const cover = p.countries.length === 1 ? `${COUNTRIES[p.countries[0]][2]} network` : `${p.countries.length} countries`;
@@ -137,7 +138,66 @@ function planCard3(p) {
     <a class="link link-sm p3-more" ${go_(more)}>More plans</a>
   </article>`;
 }
+/* Version 4 */
+const p4Tag = p => p.onSale ? '<span class="tag tag-sale">On sale</span>' : p.popular ? '<span class="tag tag-grey">Popular</span>' : "";
+const p4More = p => p.countries.length === 1 ? "/plans?country=" + p.countries[0] : "/plans?region=" + p.region;
+/* small photo for the More plans cards, by destination */
+function p4Photo(p) {
+  /* only destinations the photo actually shows; anything else gets its flag */
+  const k = p.icon === "IT" ? "V4-EUROPE" : p.region === "usa" ? "SMALL-USA" : (p.title === "Europe" || p.icon === "FR") ? "SMALL-EUROPE" : (p.title === "Asia" || p.icon === "JP") ? "V4-ASIA" : p.region === "latam" ? "V4-LATAM" : "";
+  return CARD_PHOTOS[k] || "";
+}
+/* Popular plans: large destination photo, details over it, days / Countries & info / Buy now in a bar underneath */
+function planCard4Photo(p, key) {
+  return `<article class="plan p4-photo"><img class="plan-bg" src="${CARD_PHOTOS[key] || ""}" alt="">
+    <div class="p4-ph on-dark">
+      <div class="plan2-top">${flag(p.icon, 34)}<span class="plan-tags">${p4Tag(p)}</span></div>
+      <div class="p4-row"><h3 class="p4-name"><a ${go_("/plan/" + p.id)} title="${esc(p.title)}">${esc(shortName(p.title))}</a></h3><span class="p4-gb">${p.dataGB} GB</span><span class="p4-price">${p.compareAt ? `<s>$${p.compareAt}</s>` : ""}$${p.price}</span></div>
+    </div>
+    <div class="p4-bar on-dark"><span>${validity(p.days)}</span><a class="link link-sm" ${go_("/plan/" + p.id)}>Countries &amp; info</a><a class="btn btn-primary btn-sm" ${go_("/checkout/" + p.id)}>Buy now</a></div>
+  </article>`;
+}
+/* More plans: small photo left; flag and name, large data amount, price and Buy now; days, Countries & info, More plans along the bottom */
+function planCard4(p) {
+  const img = p4Photo(p);
+  return `<article class="plan p4">
+    <div class="p4-img${img ? "" : " p4-img-flag"}">${img ? `<img src="${img}" alt="">` : flag(p.icon, 56)}</div>
+    <div class="p4-id">${flag(p.icon, 26)}<h3 class="p4-title"><a ${go_("/plan/" + p.id)} title="${esc(p.title)}">${esc(shortName(p.title))}</a></h3><span class="p4-tag">${p4Tag(p)}</span></div>
+    <p class="p3-gb p4-big"><b>${p.dataGB}</b><span>GB</span></p>
+    <p class="p3-price p4-pr"><span class="p3-from">from</span><b>${p.price}</b><span class="p3-cur">$</span></p>
+    <a class="btn btn-primary btn-sm p4-buy" ${go_("/checkout/" + p.id)}>Buy now</a>
+    <p class="p3-sub p4-sub"><span>${validity(p.days)}</span>${p.topup ? '<span class="p3-topup">Top-up</span>' : ""}</p>
+    <a class="link link-sm p4-info" ${go_("/plan/" + p.id)}>Countries &amp; info</a>
+    <a class="link link-sm p4-more" ${go_(p4More(p))}>More plans</a>
+  </article>`;
+}
+const V4_POPULAR = [["US-5-30", "V4-USA"], ["EU-5-30", "V4-EUROPE"], ["LA-5-30", "V4-LATAM"], ["AS-5-30", "V4-ASIA"]];
+const V4_MORE = ["US-10-30", "EU-10-30", "JP-5-30", "FR-5-30", "IT-5-30", "LA-10-30", "AS-10-30", "GL-10-30"];
+function homeV4() {
+  const popular = V4_POPULAR.map(([id, k]) => [planById(id), k]).filter(x => x[0]);
+  const more = V4_MORE.map(planById).filter(Boolean);
+  const chips = [["/plans?validity=365", "1 Year"], ["/plans?region=usa", "USA"], ["/plans?region=europe", "Europe"], ["/plans?region=asia", "Asia"], ["/plans?region=latam", "LatAm"]];
+  return `
+  <section class="hero hero-v4 on-dark"><div class="hero-media" aria-hidden="true">${HERO_PHOTOS.map((u, i) => `<img src="${u}" alt=""${i === S.heroIdx ? ' class="on"' : ""}>`).join("")}</div><div class="wrap">
+    <div class="hero-copy stack-lg">
+      <div class="stack"><h1>Stay connected wherever you travel</h1><p class="big">Prepaid data eSIM plans for Diners Club cardmembers.</p></div>
+      <div class="quick quick-btns"><a class="btn btn-secondary btn-sm" ${go_("/balance")}>Balance</a><a class="btn btn-secondary btn-sm" ${go_("/topup")}>Top up</a></div>
+      ${searchBar()}
+      <div class="quick"><span class="small">Popular</span>${chips.map(([h, l]) => `<a class="chip" ${go_(h)}>${l}</a>`).join("")}</div>
+    </div><div></div>
+  </div></section>
+  <div class="wrap">
+    <section class="home-section"><div class="section-head"><h3>Popular plans</h3><a class="link" ${go_("/plans")}>View all ${I.arrow}</a></div>
+      <div class="grid-4 p4-popular">${popular.map(([p, k]) => planCard4Photo(p, k)).join("")}</div></section>
+    <section class="home-section"><div class="section-head"><h3>More plans</h3><a class="link" ${go_("/plans")}>View all ${I.arrow}</a></div>
+      <div class="p4-grid">${more.map(planCard4).join("")}</div>
+      <a class="btn btn-secondary btn-block m-only" ${go_("/plans")}>View all plans</a></section>
+  </div>
+  ${coverage()}
+  ${howHome()}`;
+}
 function planCard(p, photo) {
+  if (V4()) return planCard4(p);
   if (V3()) return planCard3(p);
   if (V2()) return planCard2(p, photo === true);
   const cover = p.countries.length === 1 ? `<li>${I.signal}${COUNTRIES[p.countries[0]][2]} network</li>` : `<li>${I.globe}${p.countries.length} countries</li>`;
@@ -282,6 +342,7 @@ function howHome() {
 }
 
 V[""] = () => {
+  if (V4()) return homeV4();
   const v2 = V2();
   const sec = (s, si) => {
     const list = PLANS.filter(p => p.live && p.siteLocations.includes(s.key)).slice(0, 4);
@@ -305,14 +366,14 @@ V[""] = () => {
       <div class="stack"><h1>Stay connected wherever you travel</h1>
       <p class="big measure">Prepaid travel data for Diners Club cardmembers. Choose a destination, pay with your Diners Club card and install your eSIM by scanning a QR code.</p></div>
       ${v2 ? "" : searchBar()}
-      ${v2 ? "" : `<div class="quick"><span class="small">Popular regions</span>${REGIONS.map(r => `<a class="chip" ${go_("/plans?region=" + r.key)}>${r.label}</a>`).join("")}</div>`}
+      ${v2 ? "" : `<div class="quick"><span class="small">Popular regions</span>${REGIONS.filter(r => !r.v4).map(r => `<a class="chip" ${go_("/plans?region=" + r.key)}>${r.label}</a>`).join("")}</div>`}
       ${v2 ? `<div class="quick quick-btns"><span class="small">Already have an eSIM?</span><a class="btn btn-secondary btn-sm" ${go_("/balance")}>Check balance</a><a class="btn btn-secondary btn-sm" ${go_("/topup")}>Top up</a><a class="btn btn-secondary btn-sm" ${go_("/devices")}>Check your device</a></div>`
       : `<div class="quick" style="gap:24px"><span class="small">Already have an eSIM?</span><a class="link" ${go_("/balance")}>Check balance ${I.arrow}</a><a class="link" ${go_("/topup")}>Top up ${I.arrow}</a><a class="link" ${go_("/devices")}>Check your device ${I.arrow}</a></div>`}
     </div>
     <div></div>
   </div></section>
   <div class="notice"><span>Travelling often? 1-year plans are now available.</span><a class="link" ${go_("/plans?validity=365")}>See 1-year plans ${I.arrow}</a></div>
-  ${v2 ? `<section class="search-band"><div class="wrap"><div class="search-band-in"><p class="strong">Find a plan for your trip</p>${searchBar()}<div class="quick band-quick"><span class="small">Popular regions</span>${REGIONS.map(r => `<a class="chip chip-light" ${go_("/plans?region=" + r.key)}>${r.label}</a>`).join("")}</div></div></div></section>` : ""}
+  ${v2 ? `<section class="search-band"><div class="wrap"><div class="search-band-in"><p class="strong">Find a plan for your trip</p>${searchBar()}<div class="quick band-quick"><span class="small">Popular regions</span>${REGIONS.filter(r => !r.v4).map(r => `<a class="chip chip-light" ${go_("/plans?region=" + r.key)}>${r.label}</a>`).join("")}</div></div></div></section>` : ""}
   <div class="wrap">${SECTIONS.slice(0, 2).map(sec).join("")}</div>
   ${coverage()}
   <div class="wrap">${SECTIONS.slice(2).map((s, i) => sec(s, i + 2)).join("")}</div>
@@ -834,9 +895,10 @@ setInterval(() => { const imgs = $$(".hero-media img"); if (REDUCED || document.
 function renderVer() {
   document.documentElement.classList.toggle("v2", V2());
   document.documentElement.classList.toggle("v3", V3());
+  document.documentElement.classList.toggle("v4", V4());
   let el = $("#ver-switch");
   if (!el) { el = document.createElement("div"); el.id = "ver-switch"; el.className = "ver-switch"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Design version"); document.body.appendChild(el); }
-  el.innerHTML = [1, 2, 3].map(n => `<button type="button" data-act="setVer" data-v="${n}" aria-pressed="${S.ver === n}" aria-label="Version ${n}">V${n}</button>`).join("");
+  el.innerHTML = [1, 2, 3, 4].map(n => `<button type="button" data-act="setVer" data-v="${n}" aria-pressed="${S.ver === n}" aria-label="Version ${n}">V${n}</button>`).join("");
 }
 A.setVer = el => {
   const n = +el.dataset.v; if (n === S.ver) return;

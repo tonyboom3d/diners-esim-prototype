@@ -24,7 +24,7 @@ def photo(p):
 hero_js = '/* Hero slideshow photos (embedded at build time from src/photos) */\nconst HERO_PHOTOS = [' + ','.join('"%s"' % photo(p) for p in sorted((B / 'photos').glob('*.jpg'))) + '];\n'
 def card_photo(p):
     return 'data:image/jpeg;base64,' + base64.b64encode(p.read_bytes()).decode()
-cards_js = 'const CARD_PHOTOS = {' + ','.join('%s:"%s"' % (p.stem.upper() if p.stem.lower() != 'europe' else 'EU', card_photo(p)) for p in sorted((B / 'cards').glob('*.jpg'))) + '};'
+cards_js = 'const CARD_PHOTOS = {' + ','.join('"%s":"%s"' % (p.stem.upper(), card_photo(p)) for p in sorted((B / 'cards').glob('*.jpg'))) + '};'
 flags_js = 'const FLAGS = {' + ','.join(f'{k}:"{v}"' for k, v in flags.items()) + '};'
 
 fonts = f'''@font-face{{font-family:"Sweet Sans Pro";src:url(data:font/otf;base64,{b64(B / "fonts/SweetSansPro-Regular.otf")}) format("opentype");font-weight:400;font-style:normal;font-display:swap}}
